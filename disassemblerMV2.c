@@ -55,7 +55,7 @@ void disassemblerMV2(uint8_t memoria[], infoSegmento tablaSegmentos[], uint32_t 
     uint8_t tipo1;
     uint8_t op;
     uint8_t N; // tamaño total de la instruccion
-    uint8_t instruccion[6];
+    uint8_t instruccion[7];
     uint32_t operando1, operando2, sector; 
     char car;
 
@@ -94,7 +94,7 @@ void disassemblerMV2(uint8_t memoria[], infoSegmento tablaSegmentos[], uint32_t 
 
             //sigo copiando la cadena si no se llego a \0
             if (len==7 && (i + len < baseConst + tamConst) && memoria[i + len] != 0x00){
-                while (i + len < baseConst + tamConst && memoria[i + len] != 0x00) {
+                while (i + len < baseConst + tamConst && memoria[i + len] != 0x00 && len < sizeof(ascii) - 1) {
                     ascii[len] = (memoria[i + len] >= 32 && memoria[i + len] <= 126) ? memoria[i + len] : '.'; //se fija si es imprimible y si no pone un punto
                     len++;
                 }

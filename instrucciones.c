@@ -92,7 +92,7 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
                     //escribimos byte a byte, pasamos 0 en el valor para asegurarnos que el MBR va a estar limpio
                     operacion_memoria(registros,memoria,(registros[EDX] & 0x0000FFFF)+i*cantBytes+j, 0, LECTURA, 1, tablaSegmentos, segmento);
                     byteActual = registros[MBR];
-                    valor = valor | (byteActual << ((cantBytes - 1 - j) * 8));
+                    valor = valor | ((int64_t)((uint64_t)byteActual << ((cantBytes - 1 - j) * 8)));
                 }
                 printf("[%04X]: ",(registros[MAR] & 0x0000FFFF) - cantBytes + 1);
                 if((modo_lectura & 0x10) != 0){

@@ -66,7 +66,11 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
                                 return;
                             }
                             //queda iniciar la tabla de segmentos y los registros para la version 1 de la VM, ver funciones en el github inicioRegistros e inicioTablaSegmento
-                            fread(memoria, sizeof(uint8_t), tamanio, arch);
+                            if(fread(memoria, sizeof(uint8_t), tamanio, arch) != tamanio){
+                                printf("Error al leer el segmento de codigo\n");
+                                fclose(arch);
+                                return;
+                            }
                         }
                         else{
                             printf("Error al leer el tamaño del archivo\n");
@@ -631,7 +635,9 @@ uint8_t detectarVersion(char *nombre) {
     uint8_t versionVMX = 0;
     if (arch) {
         fseek(arch, 5, SEEK_SET);
-        fread(&versionVMX, sizeof(uint8_t), 1, arch);
+        if (fread(&versionVMX, sizeof(uint8_t), 1, arch) != 1) {
+            versionVMX = 0;
+        }
         fclose(arch);
     }
     return versionVMX;
