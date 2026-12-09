@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include <stdint.h>
 
-char *nombreArchivo2 = NULL;
-
 int main(int argc, char *argv[]) {
     
     uint8_t *memoria = NULL;

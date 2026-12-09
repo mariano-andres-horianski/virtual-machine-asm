@@ -22,6 +22,7 @@ void inicioRegistro(uint32_t reg[]){
 }
 
 int imagenVMI = 0;
+char *nombreArchivo2 = NULL;
 
 // Las posiciones no inicializadas automáticamente quedan como NULL
 void (*instrucciones[32])(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]) =
@@ -57,7 +58,7 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
                         if(fread(&byte_aux, 1, 1, arch) == 1){
                             tamanio = (tamanio << 8) | byte_aux;
                             if(fread(&byte_aux, 1, 1, arch) == 1){
-                                tamanio = tamanio | byte_aux;
+                                tamanio = (tamanio << 8) | byte_aux;
                             }
                             else{
                                 printf("Error al leer el tamaño del archivo\n");

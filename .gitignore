@@ -2,11 +2,15 @@
 ejecutables/
 .vscode/
 *.vmx
+!examples/*.vmx
 *.exe
 *.o
 *.asm
+!examples/*.asm
 *.vmi
 vmx
+test_vm
 Estado_Actual
 *.zip
 *.txt
+
