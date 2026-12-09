@@ -11,7 +11,7 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
     uint16_t cantCeldas = (registros[ECX]) & 0x0000FFFF;
     uint8_t modo_lectura = registros[EAX],byteActual;
     int64_t valor; //esto es int64 porque tiene que tener signo y en caso de que a alguien se le ocurra celdas de tamaño mayor a 4 bytes
-    int i,b,j,caracter;
+    int i, b, j, caracter = 0;
     
 
     uint32_t llamado = get(registros[OP1],registros,memoria,tablaSegmentos);
@@ -139,7 +139,7 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
 
                 // Si se detuvo por un 'break' (newline), ya está limpio.
                 // Si se leyeron N caracteres pero *no* el newline, limpiar el buffer AHORA.
-                if (i == cantCaracteres && caracter != '\n' && caracter != EOF) {
+                if (cantCaracteres > 0 && i == cantCaracteres && caracter != '\n' && caracter != EOF) {
                     int temp_c;
                     while ((temp_c = getchar()) != '\n' && temp_c != EOF);
                 }

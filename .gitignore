@@ -6,6 +6,7 @@ ejecutables/
 *.o
 *.asm
 *.vmi
+vmx
 Estado_Actual
 *.zip
 *.txt
