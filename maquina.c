@@ -38,8 +38,8 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
     FILE *arch;
     char ident[6];
     //char version; SE CAMBIO A VARIABLE GLOBAL------------------------------------------------------------------------------------------------
-    uint16_t tamanio = 0, tamanio_mem_principal=0, base, entry_offset;
-    uint8_t byte_count,byte_aux;
+    uint16_t tamanio = 0, tamanio_mem_principal = 0, base = 0, entry_offset = 0;
+    uint8_t byte_aux;
     *resultado = 0;
     int i,j;
     if(nombre == NULL) nombre = nombreArchivo2;
@@ -48,11 +48,6 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
         imagenVMI = 1;
     if(arch != NULL){
         printf("Archivo abierto correctamente\n");
-        
-        // obtener el tamaño del archivo para verificar
-        fseek(arch, 0, SEEK_END);
-        long tamano_archivo = ftell(arch);
-        fseek(arch, 0, SEEK_SET);
         
         if(fread(ident, sizeof(char), 5, arch) == 5){
             ident[5]='\0';
@@ -85,7 +80,6 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
                 if(version == 2){
                     base = tamano_param_segment;
                     tamanio_mem_principal = tamano_param_segment;
-                    (uint16_t)*num_segmentos;
                     for(i=0;i<10;i++){//leo 5 números (son 5 segmentos quitando el param) de 2 bytes cada uno
                         if(fread(&byte_aux, 1, 1, arch) == 1){
                             tamanio = (tamanio << 8) | byte_aux;
@@ -104,6 +98,7 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
                                 tamanio_mem_principal += tamanio;
                                 if(tamanio_mem_principal > MEM){
                                     printf("ERROR: Memoria insuficiente\n");
+                                    fclose(arch);
                                     return;
                                 }
                                 tamanio = 0;
@@ -245,7 +240,9 @@ void leerEncabezado(char nombre[], uint32_t registros[REG], infoSegmento tablaSe
     //imprimir los registros de segmento
     
 
-    fclose(arch);
+    if (arch != NULL) {
+        fclose(arch);
+    }
 }
 void debug_memoria(uint8_t memoria[], uint32_t direccion, int cantBytes) {
     printf("Memoria en [%04x]: ", direccion);
@@ -289,16 +286,21 @@ void calcDirFisica(infoSegmento tablaSegmento[ENT],uint32_t registros[],int cant
     // Deja en los bytes menos significativos del MAR la direccion fisica
     uint32_t numSegmento = (registros[LAR] >> 16) & 0x0000FFFF;
     uint32_t desplaz = registros[LAR] & 0x0000FFFF; // obtengo los 2 bytes menos significativos
-    //printf("DEBUG calcDirFisica: LAR=%08X (Seg:%d, Off:%04X), cantBytes=%d\n", 
-    //       registros[LAR], numSegmento, desplaz, cantBytes);
+
+    if (numSegmento >= ENT) {
+        printf("SEGMENTATION  FAULT\n");
+        registros[IP] = 0xFFFFFFFF;
+        return;
+    }
+
     uint32_t dirFisica = tablaSegmento[numSegmento].base + desplaz;
     uint32_t limSegmento = tablaSegmento[numSegmento].base + tablaSegmento[numSegmento].tamanio;
     uint32_t limAcceso = dirFisica + cantBytes;
 
-    if(numSegmento < ENT && tablaSegmento[numSegmento].base <= dirFisica && limSegmento >= limAcceso)
+    if(tablaSegmento[numSegmento].base <= dirFisica && limSegmento >= limAcceso)
         registros[MAR] = dirFisica;
     else{
-        printf("numSegmento: %d, ENT: %d, tablaSegmento[numSegmento].base: %08x, dirFisica: %08X, limsegmento: %08X, limacceso: %08X \n",numSegmento,ENT,tablaSegmento[numSegmento].base,dirFisica,limSegmento,limAcceso);//-----
+        printf("numSegmento: %u, ENT: %d, tablaSegmento[numSegmento].base: %08x, dirFisica: %08X, limsegmento: %08X, limacceso: %08X \n",numSegmento,ENT,tablaSegmento[numSegmento].base,dirFisica,limSegmento,limAcceso);
         
         printf("SEGMENTATION  FAULT\n"); // detecta uno de los 3 errores que se deben tener en cuenta segun requisitos
         registros[IP] = 0xFFFFFFFF;
@@ -427,6 +429,7 @@ void leerInstrucciones(uint8_t memoria[], uint32_t registros[REG], infoSegmento 
 // En maquina.c
 
 uint32_t get_segmento(uint8_t cod_reg, uint32_t registros[], infoSegmento tablaSegmentos[]){
+    (void)tablaSegmentos;
 
     // 1. Registros de propósito general (EAX, EBX, etc.)
     if(cod_reg < CS && cod_reg != BP && cod_reg != SP){ 
@@ -591,16 +594,15 @@ void actualizarCC(uint32_t registros[],int32_t resultado){
     registros[CC] = 0;
     
     if(resultado < 0)
-        registros[CC] = registros[CC] | (0x02 << 30);
+        registros[CC] = registros[CC] | (0x02U << 30);
     if(resultado == 0)
-        registros[CC] = registros[CC] | (0x01 << 30);
-    //printf("CC actualizado: %d\n",registros[CC]);
+        registros[CC] = registros[CC] | (0x01U << 30);
 }
 void generar_imagen(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
     FILE *archivoVMI;
     uint16_t tamMemoria = MEM; /// --------------------------------MODIFICAR CON VERSION 2 (VARIABLE)------------------------
-    int i,j,tamTabla = 8;
-    uint32_t registro,segmento;
+    int i, tamTabla = 8;
+    uint32_t segmento;
 
     archivoVMI = fopen(nombreArchivo2,"wb");//------------------MODIFICAR NOMBRE COMO PARAMETRO--------------------------
     if(archivoVMI != NULL){
@@ -609,18 +611,18 @@ void generar_imagen(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSe
         fwrite(&versionVMI,1,1,archivoVMI);
         fwrite(&tamMemoria,2,1,archivoVMI);
         for(i=0; i<REG; i++){
-            int registro = registros[i];
-            registro = ((registro >> 24) & 0xFF) | ((registro << 8) & 0xFF0000) |  ((registro >> 8) & 0xFF00) |  ((registro << 24) & 0xFF000000);
+            uint32_t registro = registros[i];
+            registro = ((registro >> 24) & 0xFFU) | ((registro << 8) & 0xFF0000U) | ((registro >> 8) & 0xFF00U) | ((registro << 24) & 0xFF000000U);
             fwrite(&registro,4,1,archivoVMI);
         }
         for(i=0; i<tamTabla; i++){
             segmento = (tablaSegmentos[i].base << 16) | tablaSegmentos[i].tamanio;
-            segmento = ((segmento >> 24) & 0xFF) | ((segmento << 8) & 0xFF0000) |  ((segmento >> 8) & 0xFF00) |  ((segmento << 24) & 0xFF000000);
+            segmento = ((segmento >> 24) & 0xFFU) | ((segmento << 8) & 0xFF0000U) | ((segmento >> 8) & 0xFF00U) | ((segmento << 24) & 0xFF000000U);
             fwrite(&segmento,4,1,archivoVMI);
         }
         fwrite(memoria,1,tamMemoria,archivoVMI);
+        fclose(archivoVMI);
     }
-    fclose(archivoVMI);
 }
 
 uint8_t detectarVersion(char *nombre) {
@@ -629,9 +631,8 @@ uint8_t detectarVersion(char *nombre) {
     if (arch) {
         fseek(arch, 5, SEEK_SET);
         fread(&versionVMX, sizeof(uint8_t), 1, arch);
+        fclose(arch);
     }
-    
-    fclose(arch);
     return versionVMX;
 }
 
@@ -666,6 +667,7 @@ void construirParamSegment(uint8_t *memoria, char *argv[], int argc_param, uint3
             offset += 4;
         }
         *tamano_param_segment = offset;
+        free(punteros);
     }
     
 }

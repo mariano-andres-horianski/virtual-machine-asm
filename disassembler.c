@@ -29,11 +29,13 @@ const char *mnemonicos[32] = { //arreglo de string, estan en orden para que coin
 };
 // recorrer memoria
 void disassembler(uint8_t memoria[], infoSegmento tablaSegmentos[], uint32_t tamMemoria, uint32_t registros[]) {
-    uint32_t dirFisica, operando1, operando2, PC = tablaSegmentos[registros[CS]].base;
+    (void)tamMemoria;
+    uint32_t csIdx = registros[CS] >> 16;
+    uint32_t dirFisica, operando1, operando2, PC = tablaSegmentos[csIdx].base;
     uint8_t instruccion[6],N,tipo1,tipo2,ini1;
     int i;
     
-    while (PC < tablaSegmentos[registros[CS]].base + tablaSegmentos[registros[CS]].tamanio) {
+    while (PC < tablaSegmentos[csIdx].base + tablaSegmentos[csIdx].tamanio) {
         dirFisica = PC;
         i=0;
         N=0;

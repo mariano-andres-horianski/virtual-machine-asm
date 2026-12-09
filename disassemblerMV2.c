@@ -46,7 +46,7 @@ void disassemblerMV2(uint8_t memoria[], infoSegmento tablaSegmentos[], uint32_t 
     //cadenas
     uint8_t hex[8];
     uint8_t ascii[99];
-    int len;
+    uint32_t len;
 
     //instrucciones
     uint32_t PC;
@@ -65,54 +65,50 @@ void disassemblerMV2(uint8_t memoria[], infoSegmento tablaSegmentos[], uint32_t 
     if (registros[KS]!=0xFFFFFFFF){
         baseConst= tablaSegmentos[registros[KS] >>16].base;
         tamConst= tablaSegmentos[registros[KS] >>16].tamanio;
-    }
-    else {
-        baseConst=-1;
-        tamConst=-1;
-    }
 
-    // Recorrer Const Segment y mostrar las cadenas
-    i = baseConst;
-    while (i < baseConst + tamConst) {
-        printf("[%04X] ", i);
-        len = 0;
+        // Recorrer Const Segment y mostrar las cadenas
+        i = baseConst;
+        while (i < baseConst + tamConst) {
+            printf("[%04X] ", i);
+            len = 0;
 
-        // Copiar bytes hasta encontrar '\0' o maximo 7
-        while (i + len < baseConst + tamConst && memoria[i + len] != 0x00 && len < 7) {
-            hex[len] = memoria[i + len];
-            ascii[len] = (memoria[i + len] >= 32 && memoria[i + len] <= 126) ? memoria[i + len] : '.'; //se fija si es imprimible y si no pone un punto
-            len++;
-        }
-
-        // Mostrar cadena en hexadecimal
-        for (j = 0; j < len; j++) 
-            printf("%02X ", hex[j]);
-        if (i + len < baseConst + tamConst && memoria[i + len] == 0x00)
-            printf("00 "); //agrega el cero del final
-        else 
-            if (len == 7)
-                printf(".. "); //si el numero final no es cero, muestra ".." al final (se pasa de los 7 bytes)
-
-        // Espaciado para alinear
-        for (j = len; j < 7; j++) 
-            printf("   ");
-
-        //sigo copiando la cadena si no se llego a \0
-        if (len==7 && (i + len < baseConst + tamConst) && memoria[i + len] != 0x00){
-            while (i + len < baseConst + tamConst && memoria[i + len] != 0x00) {
+            // Copiar bytes hasta encontrar '\0' o maximo 7
+            while (i + len < baseConst + tamConst && memoria[i + len] != 0x00 && len < 7) {
+                hex[len] = memoria[i + len];
                 ascii[len] = (memoria[i + len] >= 32 && memoria[i + len] <= 126) ? memoria[i + len] : '.'; //se fija si es imprimible y si no pone un punto
                 len++;
             }
+
+            // Mostrar cadena en hexadecimal
+            for (j = 0; j < len; j++) 
+                printf("%02X ", hex[j]);
+            if (i + len < baseConst + tamConst && memoria[i + len] == 0x00)
+                printf("00 "); //agrega el cero del final
+            else 
+                if (len == 7)
+                    printf(".. "); //si el numero final no es cero, muestra ".." al final (se pasa de los 7 bytes)
+
+            // Espaciado para alinear
+            for (j = len; j < 7; j++) 
+                printf("   ");
+
+            //sigo copiando la cadena si no se llego a \0
+            if (len==7 && (i + len < baseConst + tamConst) && memoria[i + len] != 0x00){
+                while (i + len < baseConst + tamConst && memoria[i + len] != 0x00) {
+                    ascii[len] = (memoria[i + len] >= 32 && memoria[i + len] <= 126) ? memoria[i + len] : '.'; //se fija si es imprimible y si no pone un punto
+                    len++;
+                }
+            }
+            ascii[len] = '\0'; //me aseguro de no tener errores con %s 
+
+            // Mostrar cadena en ascii
+            printf("| \"%s\"\n", ascii); // \" para mostrar las comillas de inicio. \" para mostrar las comillas del final y salta de linea
+
+            // Avanzar hasta despues del '\0'
+            while (i < baseConst + tamConst && memoria[i] != 0x00) 
+                i++;
+            i++; // salta el \0
         }
-        ascii[len] = '\0'; //me aseguro de no tener errores con %s 
-
-        // Mostrar cadena en ascii
-        printf("| \"%s\"\n", ascii); // \" para mostrar las comillas de inicio. \" para mostrar las comillas del final y salta de linea
-
-        // Avanzar hasta despues del '\0'
-        while (i < baseConst + tamConst && memoria[i] != 0x00) 
-            i++;
-        i++; // salta el \0
     }
 
     // Code Segment, desensamblar instrucciones

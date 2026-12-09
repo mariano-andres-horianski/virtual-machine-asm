@@ -8,7 +8,7 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
     */
     uint16_t cantBytes = (registros[ECX] >> 16) & 0x0000FFFF;
     uint32_t segmento = get_segmento(EDX, registros, tablaSegmentos);
-    uint16_t cantCeldas = (registros[ECX]) & 0x0000FFFF, direccion;
+    uint16_t cantCeldas = (registros[ECX]) & 0x0000FFFF;
     uint8_t modo_lectura = registros[EAX],byteActual;
     int64_t valor; //esto es int64 porque tiene que tener signo y en caso de que a alguien se le ocurra celdas de tamaño mayor a 4 bytes
     int i,b,j,caracter;
@@ -26,11 +26,11 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
                 // Damos prioridad a Hexa, luego Octal, y por defecto usamos Decimal.
                 
                 if((modo_lectura & 0x08) != 0) { // 0x08 = Formato Hexadecimal
-                    scan_result = scanf("%llx", &valor);
+                    scan_result = scanf("%" SCNx64, (uint64_t *)&valor);
                 } else if ((modo_lectura & 0x04) != 0) { // 0x04 = Formato Octal
-                    scan_result = scanf("%llo", &valor);
+                    scan_result = scanf("%" SCNo64, (uint64_t *)&valor);
                 } else { // 0x01 o default = Formato Decimal
-                    scan_result = scanf("%lld", &valor);
+                    scan_result = scanf("%" SCNd64, &valor);
                 }
                 // --- FIN DE LA CORRECCIÓN ---
 
@@ -55,31 +55,30 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
                 if((modo_lectura & 0x10) != 0){
                     // binario
                     for(b = 0; b < cantBytes; b++){
-                        printf("%d ",valor >> ((cantBytes - 1 - b) * 8) & 0x01);
+                        printf("%d ", (int)((valor >> ((cantBytes - 1 - b) * 8)) & 0x01));
                     }
                     printf(" ");
                 }
                 if((modo_lectura & 0x08) != 0){
                     //hexa
-                    printf("%llx",valor);
+                    printf("%" PRIx64, (uint64_t)valor);
                     printf(" ");
                 }
                 if((modo_lectura & 0x04) != 0){
                     //octal
-                    printf("%llo",valor);
+                    printf("%" PRIo64, (uint64_t)valor);
                     printf(" ");
                 }
                 if((modo_lectura & 0x02) != 0){
                     //caracter
-                    printf("%lc",valor);
                     for(caracter = 0; caracter < cantBytes; caracter++){
-                        printf("%c",valor >> ((cantBytes - 1 - caracter) * 8) & 0xFF);
+                        printf("%c", (int)((valor >> ((cantBytes - 1 - caracter) * 8)) & 0xFF));
                     }
                     printf(" ");
                 }
                 if((modo_lectura & 0x01) != 0){
                     //decimal
-                    printf("%lld",valor);
+                    printf("%" PRId64, valor);
                 }
             printf("\n");
             }
@@ -98,27 +97,26 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
                 printf("[%04X]: ",(registros[MAR] & 0x0000FFFF) - cantBytes + 1);
                 if((modo_lectura & 0x10) != 0){
                     for(b = 0; b < cantBytes; b++){
-                        printf("%d ",valor >> ((cantBytes - 1 - b) * 8) & 0x01);//muestro el valor en binario
+                        printf("%d ", (int)((valor >> ((cantBytes - 1 - b) * 8)) & 0x01));//muestro el valor en binario
                     }
                     printf(" ");
                 }
                 if((modo_lectura & 0x08) != 0){
-                    printf("0x%x",valor);
+                    printf("0x%" PRIx64, (uint64_t)valor);
                     printf(" ");
                 }
                 if((modo_lectura & 0x04) != 0){
-                    printf("%o",valor);
+                    printf("%" PRIo64, (uint64_t)valor);
                     printf(" ");
                 }
                 if((modo_lectura & 0x02) != 0){
-                    //printf("%c",valor);
                     for(caracter = 0; caracter < cantBytes; caracter++){
-                        printf("%c",valor >> ((cantBytes - 1 - caracter) * 8) & 0xFF);
+                        printf("%c", (int)((valor >> ((cantBytes - 1 - caracter) * 8)) & 0xFF));
                     }
                     printf(" ");
                 }
                 if((modo_lectura & 0x01) != 0){
-                    printf("%lld",valor);
+                    printf("%" PRId64, valor);
                 }
             printf("\n");
             }
@@ -173,7 +171,11 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
             break;
         }
         case 0x7: {
+#ifdef _WIN32
             system("cls");
+#else
+            printf("\033[2J\033[H");
+#endif
             break; 
         }
         case 0xF:{//BREAKPOINT
@@ -188,17 +190,15 @@ void SYS(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
                 if(caracter == 'q')
                     STOP(registros,memoria,tablaSegmentos);
                 else
-                    if(caracter == '\n' && registros[IP] != 0xFFFFFFFF && registros[CS] + tablaSegmentos[registros[CS]].tamanio > registros[IP])
+                    if(caracter == '\n' && registros[IP] != 0xFFFFFFFF && registros[CS] + tablaSegmentos[registros[CS] >> 16].tamanio > registros[IP])
                         leerInstrucciones(memoria, registros, tablaSegmentos);
-                } while(caracter != 'q' && caracter != 'g' && registros[IP] != 0xFFFFFFFF && registros[CS] + tablaSegmentos[registros[CS]].tamanio > registros[IP]);
+                } while(caracter != 'q' && caracter != 'g' && registros[IP] != 0xFFFFFFFF && registros[CS] + tablaSegmentos[registros[CS] >> 16].tamanio > registros[IP]);
             }
             break; 
         }
     }
 }
 void RND(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    srand(time(NULL));
-
     set(registros,memoria,registros[OP1], rand() % (get(registros[OP2], registros, memoria,tablaSegmentos) + 1),tablaSegmentos);
 }
 void JMP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
@@ -206,7 +206,7 @@ void JMP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
 }
 
 void JZ(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    if((registros[CC] & (0x01<<30)) == (1<<30))
+    if((registros[CC] & (0x01U << 30)) == (1U << 30))
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 void JP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
@@ -214,19 +214,19 @@ void JP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 void JN(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    if((registros[CC] & (0x02<<30)) == (2<<30))
+    if((registros[CC] & (0x02U << 30)) == (2U << 30))
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 void JNZ(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    if((registros[CC] & (0x01<<30)) == 0)
+    if((registros[CC] & (0x01U << 30)) == 0)
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 void JNP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    if((registros[CC] & (0x02<<30)) == (2<<30) || (registros[CC] & 0x01<<30) == (1<<30))
+    if((registros[CC] & (0x02U << 30)) == (2U << 30) || (registros[CC] & (0x01U << 30)) == (1U << 30))
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 void JNN(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
-    if((registros[CC] & (0x02<<30)) < (2<<30))
+    if((registros[CC] & (0x02U << 30)) < (2U << 30))
         registros[IP] = (get(registros[OP1], registros, memoria, tablaSegmentos) & 0x0000FFFF) + registros[CS];
 }
 
@@ -331,6 +331,8 @@ void NOT(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
     set(registros,memoria,registros[OP1],resultado,tablaSegmentos);
 }
 void STOP(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
+    (void)memoria;
+    (void)tablaSegmentos;
     registros[IP] = 0xFFFFFFFF;
 }
 void MOV(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
@@ -389,5 +391,8 @@ void RET(uint32_t registros[], uint8_t memoria[],infoSegmento tablaSegmentos[]){
    // POP ya pone el valor en IP (vía set) y actualiza SP
 }
 void NO_ACCESIBLE(uint32_t registros[],uint8_t memoria[],infoSegmento tablaSegmentos[]){
+    (void)registros;
+    (void)memoria;
+    (void)tablaSegmentos;
     printf("INSTRUCCION INVALIDA: codigo de operacion de la instruccion a ejecutar no existe\n");  // detecta uno de los 3 errores que se deben tener en cuenta segun requisitos
 }

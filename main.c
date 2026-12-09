@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdint.h>
 
-
+char *nombreArchivo2 = NULL;
 
 int main(int argc, char *argv[]) {
     
@@ -52,14 +52,16 @@ int main(int argc, char *argv[]) {
     }
 
  
+    srand((unsigned int)time(NULL));
+
     memoria = (uint8_t *)malloc(tamano_memoria);
-    
-    memset(registros, 0, sizeof(registros));
-    memset(memoria, 0, tamano_memoria);
     if (!memoria) {
         printf("Error: no se pudo reservar memoria\n");
         return 1;
     }
+
+    memset(registros, 0, sizeof(registros));
+    memset(memoria, 0, tamano_memoria);
 
     //Cargar archivo y detectar version
     nombreArchivo = archivoVMX ? archivoVMX : archivoVMI; 
@@ -89,12 +91,10 @@ int main(int argc, char *argv[]) {
 
 
     versionlocal = detectarVersion(nombreArchivo);
-    printf("versionlocal: %d\n",versionlocal);
     if (nombreArchivo2) {
         versionlocal = 2;
     }
-    
-    printf("versionlocal despues del if: %d\n",versionlocal);
+
     leerEncabezado(nombreArchivo, registros, tablaSegmento, memoria, &resultado, &num_segmentos, tamParamSegment);
 
     if (!resultado) {
@@ -108,7 +108,6 @@ int main(int argc, char *argv[]) {
     printf("Fin de ejecucion del programa\n");
 
     if (mostrarDisassembler) {
-        printf("version :   %u\n",versionlocal);//-----------------------------------------------------------------------------
         if (versionlocal == 2)
             disassemblerMV2(memoria, tablaSegmento, registros);
         else

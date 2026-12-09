@@ -1,7 +1,8 @@
 #ifndef MAQUINA_H
 #define MAQUINA_H
 #include <stdint.h>
-#include<time.h>
+#include <inttypes.h>
+#include <time.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,8 +12,8 @@
 #define ENT 8 //--------------------------------
 #define REG 32
 
-extern int imagenVMI ;
-char *nombreArchivo2;
+extern int imagenVMI;
+extern char *nombreArchivo2;
 
 
 typedef enum {
